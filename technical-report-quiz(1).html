@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Technical Report & Presentation Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #13161e;
+    --card: #1a1e2a;
+    --border: #252a38;
+    --accent: #7c6af7;
+    --accent2: #f7c26a;
+    --accent3: #5ef7b8;
+    --text: #e8eaf0;
+    --muted: #7a8099;
+    --correct: #3ddc84;
+    --wrong: #ff5c6a;
+    --radius: 14px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Mono', monospace; min-height: 100vh; }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 0; opacity: 0.6;
+  }
+  header {
+    position: relative; z-index: 1;
+    padding: 56px 32px 40px; text-align: center;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, #111420 0%, transparent 100%);
+  }
+  header .badge {
+    display: inline-block; font-size: 10px; letter-spacing: 0.2em;
+    text-transform: uppercase; color: var(--accent2);
+    background: rgba(247,194,106,0.1); border: 1px solid rgba(247,194,106,0.25);
+    padding: 4px 14px; border-radius: 100px; margin-bottom: 18px;
+  }
+  header h1 {
+    font-family: 'Syne', sans-serif; font-size: clamp(28px, 5vw, 52px);
+    font-weight: 800; letter-spacing: -0.02em; line-height: 1.1;
+    background: linear-gradient(135deg, #fff 0%, var(--accent) 60%, var(--accent2) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  header p { margin-top: 14px; color: var(--muted); font-size: 13px; letter-spacing: 0.04em; }
+  #controls {
+    position: relative; z-index: 1;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 14px; padding: 20px 32px;
+    border-bottom: 1px solid var(--border); background: var(--surface);
+  }
+  #progress-label { font-size: 12px; color: var(--muted); letter-spacing: 0.05em; }
+  #progress-label span { color: var(--accent); font-weight: 600; }
+  #score-display { font-size: 12px; letter-spacing: 0.05em; color: var(--muted); }
+  #score-display .s { color: var(--accent3); font-weight: 600; }
+  #progress-bar-wrap { width: 100%; height: 3px; background: var(--border); border-radius: 100px; overflow: hidden; }
+  #progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 100px; transition: width 0.4s ease; width: 0%; }
+  main { position: relative; z-index: 1; max-width: 780px; margin: 0 auto; padding: 40px 24px 100px; }
+  .q-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 32px 28px; margin-bottom: 24px;
+    animation: slideUp 0.35s ease both;
+    box-shadow: 0 4px 32px rgba(0,0,0,0.35);
+  }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: translateY(0); } }
+  .q-num {
+    font-size: 10px; letter-spacing: 0.2em; color: var(--accent);
+    text-transform: uppercase; margin-bottom: 12px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .q-num::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .q-text { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 600; line-height: 1.55; color: var(--text); margin-bottom: 22px; }
+  .choices { display: grid; gap: 10px; }
+  .choice-btn {
+    display: flex; align-items: flex-start; gap: 14px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px 16px; cursor: pointer; text-align: left;
+    transition: all 0.18s ease; color: var(--text);
+    font-family: 'DM Mono', monospace; font-size: 13px; line-height: 1.5; width: 100%;
+  }
+  .choice-btn:hover:not(:disabled) { border-color: var(--accent); background: rgba(124,106,247,0.08); transform: translateX(3px); }
+  .choice-btn .letter {
+    flex-shrink: 0; width: 26px; height: 26px; border-radius: 6px;
+    background: var(--border); display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 600; color: var(--muted); transition: all 0.18s ease; margin-top: 1px;
+  }
+  .choice-btn:hover:not(:disabled) .letter { background: var(--accent); color: #fff; }
+  .choice-btn.correct { border-color: var(--correct); background: rgba(61,220,132,0.08); }
+  .choice-btn.correct .letter { background: var(--correct); color: #0d0f14; }
+  .choice-btn.wrong { border-color: var(--wrong); background: rgba(255,92,106,0.08); }
+  .choice-btn.wrong .letter { background: var(--wrong); color: #fff; }
+  .choice-btn:disabled { cursor: default; transform: none; }
+  .feedback { margin-top: 16px; padding: 12px 16px; border-radius: 8px; font-size: 12px; letter-spacing: 0.03em; animation: fadeIn 0.25s ease; display: none; }
+  @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
+  .feedback.show { display: block; }
+  .feedback.correct-fb { background: rgba(61,220,132,0.1); border: 1px solid rgba(61,220,132,0.3); color: var(--correct); }
+  .feedback.wrong-fb { background: rgba(255,92,106,0.1); border: 1px solid rgba(255,92,106,0.3); color: #ff8f99; }
+  #results { display: none; text-align: center; padding: 60px 24px; animation: slideUp 0.5s ease; }
+  #results.show { display: block; }
+  .result-ring {
+    width: 160px; height: 160px; border-radius: 50%; margin: 0 auto 32px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border: 3px solid var(--border); position: relative; background: var(--card);
+    box-shadow: 0 0 60px rgba(124,106,247,0.2);
+  }
+  .result-ring::before {
+    content: ''; position: absolute; inset: -3px; border-radius: 50%;
+    background: conic-gradient(var(--accent) var(--pct), var(--border) 0); z-index: -1;
+  }
+  .result-pct { font-family: 'Syne', sans-serif; font-size: 40px; font-weight: 800; color: var(--text); line-height: 1; }
+  .result-label { font-size: 11px; color: var(--muted); letter-spacing: 0.1em; margin-top: 4px; }
+  #results h2 { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; margin-bottom: 10px; }
+  #results p { color: var(--muted); font-size: 13px; margin-bottom: 32px; letter-spacing: 0.03em; }
+  #results .stats { display: flex; justify-content: center; gap: 32px; margin-bottom: 40px; flex-wrap: wrap; }
+  .stat-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px 28px; text-align: center; }
+  .stat-box .num { font-family: 'Syne', sans-serif; font-size: 32px; font-weight: 800; }
+  .stat-box .lbl { font-size: 11px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-top: 4px; }
+  .stat-box.green .num { color: var(--correct); }
+  .stat-box.red .num { color: var(--wrong); }
+  .restart-btn {
+    background: var(--accent); color: #fff; border: none;
+    padding: 16px 40px; border-radius: 100px;
+    font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700;
+    cursor: pointer; transition: all 0.2s ease; letter-spacing: 0.03em;
+  }
+  .restart-btn:hover { background: #9b8dfb; transform: translateY(-2px); box-shadow: 0 8px 24px rgba(124,106,247,0.4); }
+  #next-btn {
+    position: fixed; bottom: 28px; right: 28px; z-index: 100;
+    background: var(--accent); color: #fff; border: none;
+    padding: 14px 28px; border-radius: 100px;
+    font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700;
+    cursor: pointer; display: none; align-items: center; gap: 8px;
+    transition: all 0.2s ease; box-shadow: 0 4px 20px rgba(124,106,247,0.5); letter-spacing: 0.02em;
+  }
+  #next-btn.visible { display: flex; animation: popIn 0.25s ease; }
+  @keyframes popIn { from { transform: scale(0.8) translateY(10px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
+  #next-btn:hover { background: #9b8dfb; transform: translateY(-2px); box-shadow: 0 8px 28px rgba(124,106,247,0.6); }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 100px; }
+  @media (max-width: 500px) { #controls { padding: 14px 16px; } main { padding: 24px 14px 100px; } .q-card { padding: 22px 16px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="badge">MCQ Quiz</div>
+  <h1>Technical Report &amp;<br/>Presentation Writing</h1>
+  <p>100 questions &middot; Shuffled every reload &middot; Select an answer to continue</p>
+</header>
+<div id="controls">
+  <div id="progress-label">Question <span id="q-current">1</span> of <span id="q-total">100</span></div>
+  <div id="score-display">Score: <span class="s" id="live-score">0</span> / <span id="live-answered">0</span></div>
+  <div id="progress-bar-wrap"><div id="progress-bar"></div></div>
+</div>
+<main id="main-area">
+  <div id="quiz-container"></div>
+  <div id="results">
+    <div class="result-ring" id="result-ring" style="--pct:0deg">
+      <div class="result-pct" id="result-pct">0%</div>
+      <div class="result-label">Score</div>
+    </div>
+    <h2 id="result-headline"></h2>
+    <p id="result-sub"></p>
+    <div class="stats">
+      <div class="stat-box green"><div class="num" id="stat-correct">0</div><div class="lbl">Correct</div></div>
+      <div class="stat-box red"><div class="num" id="stat-wrong">0</div><div class="lbl">Wrong</div></div>
+      <div class="stat-box"><div class="num" id="stat-total">100</div><div class="lbl">Total</div></div>
+    </div>
+    <button class="restart-btn" onclick="initQuiz()">Retake Quiz</button>
+  </div>
+</main>
+<button id="next-btn" onclick="nextQuestion()">
+  Next
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+    <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+</button>
+<script>
+var ALL_QUESTIONS = [
+  {q:'What are the three most important elements of a technical presentation?',choices:['Content, Delivery, Timing','Organization, Visual Aids, Delivery and Style','Introduction, Body, Conclusion','Fonts, Colors, Graphics'],answer:1},
+  {q:'What should a good presentation do regarding its topic?',choices:['Cover as much material as possible','Follow a strict chronological order','Define a problem and systematically address it','Focus only on results'],answer:2},
+  {q:'Which of the following is NOT listed as a typical section in a technical presentation?',choices:['Problem statement','Results and discussion','Budget overview','Conclusions and recommendations'],answer:2},
+  {q:'What is PowerPoint described as in relation to a presentation?',choices:['The whole story in itself','An optional extra','An aid to the presenter','A replacement for speaking'],answer:2},
+  {q:'What should be done BEFORE presenting?',choices:['Memorize every word','Identify the purpose and perform an audience analysis','Design the slides first','Rehearse in front of a mirror only'],answer:1},
+  {q:"In the Introduction, what does 'giving a roadmap' mean?",choices:['Showing a physical map of the venue','Telling the audience what you are going to tell them','Listing all your references','Summarizing previous research'],answer:1},
+  {q:'Which of the following should you AVOID doing in an introduction?',choices:['Establishing your presence','Earning the audience\'s attention','Apologizing for being nervous','Explaining your qualifications'],answer:2},
+  {q:'What is a transition in a presentation?',choices:['A change of slide theme','A word or phrase signaling a move from one thought to another','An animation effect','A pause for questions'],answer:1},
+  {q:'How many parts does a transition have?',choices:['One','Three','Two','Four'],answer:2},
+  {q:'What is the purpose of a conclusion?',choices:['Introduce new ideas','Tell the audience what you told them and offer closure','List all references','Repeat the introduction word for word'],answer:1},
+  {q:'Which font type is recommended for presentation slides?',choices:['Serif fonts like Times New Roman','Decorative fonts','Sans serif fonts like Arial or Helvetica','Handwriting fonts'],answer:2},
+  {q:'What is the minimum recommended font size for presentation slides?',choices:['12 pt','18 pt','24 pt','36 pt'],answer:2},
+  {q:'Which of the following is a common slide preparation mistake?',choices:['Using images and graphics','Using ALL CAPITAL LETTERS throughout','Minimizing text','Using a dark background with light text'],answer:1},
+  {q:'What does audience analysis involve?',choices:['Counting how many people will attend','Identifying who the audience is and their understanding of the subject','Choosing the right room size','Preparing handouts'],answer:1},
+  {q:'Which grammar pair is correctly defined? Affect vs Effect?',choices:['Affect is a noun meaning result; Effect is a verb','Affect is a verb meaning to influence; Effect is a noun meaning result','Both are verbs meaning the same thing','Affect means belonging to someone'],answer:1},
+  {q:"What does 'maintaining focus throughout' a presentation mean?",choices:['Keeping eye contact with one person','Never using slides','Not deviating from the core message and theme','Speaking without pausing'],answer:2},
+  {q:'What should the body of a presentation contain?',choices:['Only graphs and charts','Main points expressed as declarative statements, unified and coherent','Long lists of raw data','Personal anecdotes only'],answer:1},
+  {q:'Why should engineers present their work clearly and concisely?',choices:['To impress non-engineers only','To put forward arguments as clearly as possible and persuade others','Because presentations are required by law','To avoid writing reports'],answer:1},
+  {q:'Which of the following should you NOT do at the conclusion?',choices:['Restate the thesis','Signal the end verbally and non-verbally','Introduce new points','Make the conclusion brief'],answer:2},
+  {q:"What does 'speaking in terms appropriate to the audience' mean?",choices:['Always using complex technical jargon','Using language and vocabulary suited to your audience\'s level','Speaking as fast as possible','Repeating all key terms twice'],answer:1},
+  {q:'What challenge do presenters frequently face with technical reports?',choices:['Finding the right room','Delivering complex technical material to an unfamiliar audience','Designing slides','Recording the session'],answer:1},
+  {q:'According to the Dale Carnegie material, what should you do in the opening of a technical report presentation?',choices:['Start with a joke','Read directly from the report','Establish relevancy of the topic and get audience involvement','Summarize the conclusion first'],answer:2},
+  {q:'How should you organize a technical report presentation?',choices:['Randomly, based on what feels natural','Following a logical progression with clear segments','Chronologically only','By starting with the conclusion'],answer:1},
+  {q:'What role should visual aids play in a technical presentation?',choices:['They should dominate the presentation','They should replace the speaker','They should support and supplement the presentation','They should be avoided'],answer:2},
+  {q:'When presenting Point #1, what is the recommended four-step process?',choices:['State, evidence, amplify with anecdote, transition to next point','Define, argue, conclude, summarize','Introduce, discuss, debate, close','Open, develop, justify, end'],answer:0},
+  {q:'What should the close of a technical report presentation include?',choices:['Only a summary of points','Summary, conclusion, and optionally future options or strategy','Only new recommendations','Repetition of the opening'],answer:1},
+  {q:'Why is it important to narrow the amount of material covered?',choices:['To finish the presentation early','To maintain focus and avoid overwhelming the audience','To avoid using slides','To save printing costs'],answer:1},
+  {q:"What does 'showing concern for your audience' involve?",choices:['Asking them personal questions','Making sure the material is relevant to them at all times','Giving them handouts','Speaking very slowly'],answer:1},
+  {q:'What is the purpose of dividing a presentation into clear segments?',choices:['To use more slides','To allow the presenter to rest','To help the audience follow the logical progression','To meet a required slide count'],answer:2},
+  {q:'What should a logical conclusion in a technical report presentation do?',choices:['Introduce new data','Make the conclusion relevant to the audience','Repeat every slide','End abruptly'],answer:1},
+  {q:'What is a technical report?',choices:['A casual summary of work done','A formal report designed to convey technical information clearly and accessibly','A simple email to management','A marketing document'],answer:1},
+  {q:'What does a technical report describe?',choices:['Only the final results of a project','The process, progress, or results of technical or scientific research','The personal opinions of the engineer','Only the budget of a project'],answer:1},
+  {q:'How does a technical report differ from other types of reports?',choices:['It is shorter','It uses everyday language','It emphasizes research methods, detailed technical information, and technical terminology','It avoids using data'],answer:2},
+  {q:'Which section of a technical report details research methods and tools?',choices:['Introduction','Results','Methodology','Conclusion'],answer:2},
+  {q:'What does the Abstract of a technical report do?',choices:['Lists all the references used','Summarizes the report concisely so readers can quickly grasp its purpose','Describes future work in detail','Contains raw data'],answer:1},
+  {q:'What is the function of the Discussion section?',choices:['Presents raw data','Lists sources','Analyzes the results obtained and their implications','Describes the methodology'],answer:2},
+  {q:'What does the Conclusion section of a technical report do?',choices:['Introduces new data','Summarizes the main points and identifies future research avenues','Repeats the abstract','Lists all equipment used'],answer:1},
+  {q:'What is contained in the Appendices of a technical report?',choices:['The executive summary','Additional supporting information such as raw data or detailed calculations','The table of contents','The references only'],answer:1},
+  {q:'What does the Results section typically present information as?',choices:['Long paragraphs of narrative','Personal opinions','Charts, tables, or other visual data','Only equations'],answer:2},
+  {q:'Why are technical reports important in professional engineering?',choices:['They are only required for academic purposes','They record procedural, experimental, and final details and demonstrate documentation ability','They replace verbal communication entirely','They are only needed for failed projects'],answer:1},
+  {q:'What does the Title Page of a technical report typically include?',choices:['The conclusion and recommendations','Raw data and appendices','The report title, author(s), date, and relevant information','Only the abstract'],answer:2},
+  {q:'What benefit does the Table of Contents provide?',choices:['It summarizes the findings','It lists report sections and page numbers for easy navigation','It contains the methodology','It explains the research tools'],answer:1},
+  {q:'How does a technical report facilitate knowledge sharing?',choices:['By being kept confidential','By allowing replication of successful projects and recording failures to prevent future mistakes','By replacing team meetings','By being distributed only to management'],answer:1},
+  {q:'In a civil engineering technical report, what does the Design Principles section cover?',choices:['Only the budget','Design principles, calculations, and theoretical models used','Personal reflections on the project','Marketing strategies'],answer:1},
+  {q:'What is typically included in the Materials and Methodologies section of a civil engineering report?',choices:['Financial forecasts','Detailed information on materials used, their properties, and construction methodologies','Only photos of the site','References to other reports'],answer:1},
+  {q:'What would be found in the Cost Analysis section of a civil engineering report?',choices:['Structural calculations','Inspection results','A breakdown of project costs including workforce, materials, and equipment','Safety regulations only'],answer:2},
+  {q:'What is the targeted audience of a technical report?',choices:['The general public','Children in school','A specific technical community','Political leaders'],answer:2},
+  {q:"Why is a well-written technical report important to an engineer's career?",choices:['It replaces the need for technical skills','Engineers are evaluated on their ability to document and present work clearly','It guarantees project funding','It eliminates the need for presentations'],answer:1},
+  {q:'What does the Introduction of a technical report lay out?',choices:['The research results and findings','The report\'s purpose, background information, and problem statement','The list of materials and costs','The conclusion only'],answer:1},
+  {q:'What happens if a technical report is not written for an engineering project?',choices:['Nothing significant changes','The project is automatically cancelled','Knowledge and experience gained throughout the project can be lost or misunderstood','The project costs more'],answer:2},
+  {q:'What is the fundamental definition of a technical report according to the text?',choices:['A non-formal compilation of data gathered during field inspections.','A document describing the process, progress, or results of a technical or scientific research problem.','A brief summary intended exclusively for a general audience.','A chronological narrative detailing daily operations within a manufacturing facility.'],answer:1},
+  {q:'What structural feature allows different readers to access different levels of information in a technical report?',choices:['A single continuous narrative.','Division into sections.','Bulleted lists without headings.','Chronological organization only.'],answer:1},
+  {q:'How do technical reports primarily differ from other report types?',choices:['By avoiding technical jargon entirely.','By focusing on narrative descriptions of workplace events.','By emphasizing research methods, analysis, and detailed technical information.','By targeting a completely general, non-technical audience.'],answer:2},
+  {q:'Which section of a technical report presents the problem, its background, and the context?',choices:['Methodology','Results','Discussion','Introduction'],answer:3},
+  {q:'What is the explicit purpose of the Methodology section in an engineering report?',choices:['To summarize the final budget and expenditure.','To analyze the results obtained.','To detail the research methods and tools used.','To list the acknowledgements and sponsorships.'],answer:2},
+  {q:'Which section of a technical report analyzes the results obtained?',choices:['Methodology','Discussion','Conclusion','Abstract'],answer:1},
+  {q:'According to the text, what does a well-written technical report record to ensure it can be relied upon?',choices:['Client personal details and non-technical feedback.','Procedural, experimental, and final details of a project.','A loose timeline of unverified occurrences.','Casual conversations among team members.'],answer:1},
+  {q:'Apart from technical skills, what capability is an engineer frequently evaluated on?',choices:['Ability to avoid technical terminology.','Ability to document and present work in a detailed and clear manner.','Skill in using highly decorative slide backgrounds.','Memorization of all past historical papers.'],answer:1},
+  {q:'Which of the following is identified as a direct benefit of maintaining a clear technical report record?',choices:['It guarantees instant project funding.','It provides a record of failures to help prevent future mistakes.','It replaces the need for a live presentation.','It permits the elimination of the references section.'],answer:1},
+  {q:'What are the three most important elements of a technical presentation? (Q60)',choices:['Slides, Handouts, and Questioning.','Organization, Visual Aids, and Delivery/Style.','Humor, Volume, and Length.','Software, Chronology, and Typography.'],answer:1},
+  {q:'What should a presenter do during the audience analysis phase before delivering a presentation?',choices:['Select the exact font size for references.','Write out the full conclusion verbatim.','Identify who the audience will be and their understanding of the subject.','Practice non-verbal hand gestures in front of a mirror.'],answer:2},
+  {q:'What is a primary objective of the Introduction section of a technical presentation?',choices:['To answer all incoming audience questions.','To read the entire technical abstract word for word.','To establish presence, qualify oneself, and give a clear roadmap.','To deliver a dramatic and completely irrelevant opening story.'],answer:2},
+  {q:'Which phrase or action should be avoided in a presentation introduction according to explicit guidelines?',choices:['Giving a roadmap of the talk.','Explaining personal qualifications.','Apologizing for being nervous.','Identifying who you are.'],answer:2},
+  {q:'How should speech main points be phrased in the body of a presentation?',choices:['As open-ended questions.','As declarative statements.','As single word bullet points.','As technical abbreviations.'],answer:1},
+  {q:'What are the two component parts of a structural transition in a speech?',choices:['Intro and Outro','Title and Heading','Review and Preview','Question and Answer'],answer:2},
+  {q:'What is the main purpose of the conclusion section in a technical presentation?',choices:['To introduce new points that were omitted from the body.','To tell the audience what you told them and offer closure.','To end with a question slide to spark debate.','To drag out the points to fill remaining time slots.'],answer:1},
+  {q:"Why does the text advise against ending a presentation with a slide that says 'Any Questions?'",choices:['It confuses the structural layout of Microsoft PowerPoint.','Engaged audiences will naturally have questions without being prompted.','It forces the presenter to read long text scripts.','Technical presentations never allow questions from the audience.'],answer:1},
+  {q:'What type of fonts are explicitly recommended for technical presentation slides to ensure readability?',choices:['Serif fonts','Decorative fonts','Sans serif fonts','All-capital cursive fonts'],answer:2},
+  {q:'What is the recommended font size for a slide Title according to the presentation guide?',choices:['18 point','24 point','28 point','40 point'],answer:3},
+  {q:'What font size should be generally avoided on presentation slides?',choices:['40 point','28 point','24 point','12 point or smaller'],answer:3},
+  {q:'Which text formatting style on standard slides is described as being harder to read?',choices:['Mixed upper and lower case','ALL CAPITAL LETTERS','Using large sans serif fonts','Text paired with graphics'],answer:1},
+  {q:'What is the recommended color combination strategy for text and backgrounds on presentation slides?',choices:['Dark text on dark background','Light text on dark background','Red text on green background','Multicolored text on highly distracting patterns.'],answer:1},
+  {q:'In technical presentation slide design, what should be minimized?',choices:['Images','Graphics','Text and numbers','Sans serif fonts'],answer:2},
+  {q:"According to the presentation grammar guide, what is the meaning of the word 'Affect' as a verb?",choices:['A contraction of who is.','A pronoun indicating possession.','To influence or change.','To bring about a final result.'],answer:2},
+  {q:'What error is highlighted regarding bullet points and capitalization?',choices:['Bullet points must always be entirely in capital letters.','Bullet points typically have one capital letter at the beginning.','Every word in a bullet point must be capitalized if it is important.','Bullet points should never use capital letters under any circumstances.'],answer:1},
+  {q:'What is a primary reason for writing a comprehensive literature review in a paper?',choices:['To outline the specific budget and costs of the current project.','To evaluate prior work and show relationships between existing work and your own.','To list the technical specifications of all equipment used.','To summarize the final ambient air quality index of a city.'],answer:1},
+  {q:'Which of the following is identified as a common mistake when writing literature reviews?',choices:['Grouping similar research together based on factors or variables.','Setting a clear context for the current research problem.','Making the review a simple summary of existing literature without building relationships.','Moving from general discussion to a highly specific research area.'],answer:2},
+  {q:"What mistake is made if a literature review is described as 'exhaustive' in an unscholarly way?",choices:['It cites only specific references from peer-reviewed journals.','It provides full references in IEEE format.','It cites both bad and good work with no distinctions being made.','It fails to list the main concepts or variables.'],answer:2},
+  {q:'A poor literature review organizes prior research work in what manner?',choices:['Uniquely by analytical framework.','Chronologically as a simple summary.','Structurally by underlying methodology.','Schematically by order of technical importance.'],answer:1},
+  {q:'A good literature review moves from a general discussion of a research area to what?',choices:['A broad discussion of an unrelated engineering discipline.','A complete chronological table of all papers since 1900.','The specific area that the authors themselves are researching.','A listing of campus departments and sponsors.'],answer:2},
+  {q:'When addressing a vast amount of literature, what must a researcher do according to the FAQ section?',choices:['Cite every single piece of general literature exhaustively.','Avoid citing any literature that disagrees with their approach.','Be exhaustive only on literature specific to their research problem.','Change their research problem to fit the general literature.'],answer:2},
+  {q:'What should an author do if they disagree with the research presented in a relevant article?',choices:['Omit the article completely from the review.','Write their disagreement and explain why they pursue a different approach.','Report the article to the publisher for grammatical errors.','Summarize it without acknowledging any differences.'],answer:1},
+  {q:'What step should immediately follow collecting references when preparing a literature review?',choices:['Presenting final empirical data.','Taking notes of key points that may be useful or relevant.','Writing the final paper recommendations.','Formatting the presentation title page in 40 point font.'],answer:1},
+  {q:'What does the Methods or Methodology section allow the reader to see?',choices:['The final budget breakdown of the organization.','How the study was carried out.','The complete acknowledgements diary.','The direct health risks to the general public.'],answer:1},
+  {q:'Which of the following can be appropriately described within a Methodology section?',choices:['Key pollutant index results.','Technical theory, equipment, calculations, and software involved.','Future avenues of work.','Full citations of unrelated external papers.'],answer:1},
+  {q:"What is used to verify if a report's methodology section is good?",choices:['The total number of figures included.','Whether the techniques used are clearly explained.','The absolute length of the introductory paragraph.','The font size of the references.'],answer:1},
+  {q:'What formatting rule applies strictly to figures in a technical report?',choices:['Every figure must have a title placed on top.','Figures are placed before they are mentioned in the text.','Every figure must have a caption.','Figures should never be discussed in the text body.'],answer:2},
+  {q:'What formatting rule applies strictly to tables in a technical report?',choices:['All tables must have a title.','Tables must use a dark background with white text.','Tables must be placed in an appendix only.','Table titles should use 12 point font or smaller.'],answer:0},
+  {q:'Where should figures and tables be placed within the text of a report?',choices:['Immediately at the beginning of the Introduction section.','After they are mentioned in the text.','Before the Title and Abstract sections.','Only on the final page after references.'],answer:1},
+  {q:"What linguistic rule must be followed regarding sentences and abbreviations for figures?",choices:["Sentences should always start with 'Fig.'.","Do not start a sentence with an abbreviation like 'Fig.'.",'Figures must be abbreviated to F. in titles.','Abbreviations should be capitalized completely in sentences.'],answer:1},
+  {q:'In a technical report context, what is the best sequence for making figures and tables?',choices:['Make figures/tables first, and then insert them into the text.','Write the text fully, then draw figures directly onto printed pages.','Insert empty blocks, then create tables during presentation delivery.','Place figure numbers beside references before compiling data.'],answer:0},
+  {q:'Where should a figure or table number be located?',choices:['In the abstract text block.','Beside its title, placed in a standard location.','Embedded inside the graphic image only.','At the very bottom of the acknowledgements page.'],answer:1},
+  {q:'Based on the technical example provided, what city was the sampling region under research?',choices:['Ontario','Storrs','Warri metropolis','Washington'],answer:2},
+  {q:'What primary sources were blamed for the highest concentrations of air pollutants in the case study?',choices:['Agricultural burning and domestic cooking.','Fossil fuel combustion and road traffic emissions.','Natural forest fires and volcanic activity.','Marine transport and open-air landfills.'],answer:1},
+  {q:'The air pollutant concentrations in the study exceeded guidelines set by which organization?',choices:['BOECD','NBS','WHO','WRPC'],answer:2},
+  {q:'During which season were the measured pollutant levels higher in the case study report?',choices:['Wet season','Dry season','Peak season','Autumn season.'],answer:1},
+  {q:'What is the explicit purpose of the Acknowledgements section in a technical paper?',choices:['To summarize the primary scientific research problem.','To list references in alphabetical order.','To keep track of and briefly thank those who have helped.','To detail the technical calculations and software models.'],answer:2},
+  {q:'Who should be included in the acknowledgements according to the guidelines?',choices:['All past authors cited in the literature review.','Sponsors, outside sources, other campus departments, and helpful individuals.','The entire population of the metropolis under study.','Presenters who delivered identical technical talks.'],answer:1},
+  {q:'What style instruction is given for writing the acknowledgements?',choices:['Be exhaustive and include personal bios.','Be brief.','Use standard LaTeX mathematical symbols.','Place it inside the Methodology section.'],answer:1},
+  {q:'Which reference format is explicitly mentioned as an option to use in the technical reports guide?',choices:['APA format','Harvard format','MLA format','IEEE Transactions format'],answer:3}
+];
+
+var shuffledQuestions = [];
+var currentIndex = 0;
+var score = 0;
+var answered = 0;
+var selectedOnCurrent = false;
+
+function shuffle(arr) {
+  var a = arr.slice();
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+  }
+  return a;
+}
+
+function shuffleWithCorrect(choices, correctIndex) {
+  var indices = choices.map(function(_,i){ return i; });
+  for (var i = indices.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = indices[i]; indices[i] = indices[j]; indices[j] = tmp;
+  }
+  var newChoices = indices.map(function(i){ return choices[i]; });
+  var newCorrectIndex = indices.indexOf(correctIndex);
+  return { newChoices: newChoices, newCorrectIndex: newCorrectIndex };
+}
+
+function initQuiz() {
+  var base = shuffle(ALL_QUESTIONS);
+  shuffledQuestions = base.map(function(q) {
+    var result = shuffleWithCorrect(q.choices, q.answer);
+    return { q: q.q, shuffledChoices: result.newChoices, shuffledAnswer: result.newCorrectIndex };
+  });
+  currentIndex = 0; score = 0; answered = 0; selectedOnCurrent = false;
+  document.getElementById('results').classList.remove('show');
+  document.getElementById('quiz-container').style.display = 'block';
+  document.getElementById('next-btn').classList.remove('visible');
+  document.getElementById('controls').style.display = 'flex';
+  updateStats();
+  renderQuestion();
+}
+
+function updateStats() {
+  document.getElementById('q-current').textContent = Math.min(currentIndex + 1, shuffledQuestions.length);
+  document.getElementById('q-total').textContent = shuffledQuestions.length;
+  document.getElementById('live-score').textContent = score;
+  document.getElementById('live-answered').textContent = answered;
+  var pct = (answered / shuffledQuestions.length) * 100;
+  document.getElementById('progress-bar').style.width = pct + '%';
+}
+
+var LETTERS = ['A','B','C','D'];
+
+function renderQuestion() {
+  selectedOnCurrent = false;
+  var container = document.getElementById('quiz-container');
+  var q = shuffledQuestions[currentIndex];
+  var choicesHTML = q.shuffledChoices.map(function(c, i) {
+    return '<button class="choice-btn" onclick="selectChoice(this,' + i + ',' + q.shuffledAnswer + ')">' +
+      '<span class="letter">' + LETTERS[i] + '</span><span>' + escapeHTML(c) + '</span></button>';
+  }).join('');
+  container.innerHTML =
+    '<div class="q-card">' +
+    '<div class="q-num">Question ' + (currentIndex + 1) + '</div>' +
+    '<div class="q-text">' + escapeHTML(q.q) + '</div>' +
+    '<div class="choices">' + choicesHTML + '</div>' +
+    '<div class="feedback" id="feedback"></div>' +
+    '</div>';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function escapeHTML(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function selectChoice(btn, selectedIdx, correctIdx) {
+  if (selectedOnCurrent) return;
+  selectedOnCurrent = true;
+  answered++;
+  var allBtns = btn.closest('.choices').querySelectorAll('.choice-btn');
+  allBtns.forEach(function(b){ b.disabled = true; });
+  var feedback = document.getElementById('feedback');
+  if (selectedIdx === correctIdx) {
+    btn.classList.add('correct');
+    score++;
+    feedback.className = 'feedback show correct-fb';
+    feedback.textContent = 'Correct!';
+  } else {
+    btn.classList.add('wrong');
+    allBtns[correctIdx].classList.add('correct');
+    var correctText = shuffledQuestions[currentIndex].shuffledChoices[correctIdx];
+    feedback.className = 'feedback show wrong-fb';
+    feedback.textContent = 'Incorrect. Correct answer: ' + LETTERS[correctIdx] + '. ' + correctText;
+  }
+  updateStats();
+  var nextBtn = document.getElementById('next-btn');
+  nextBtn.innerHTML = (currentIndex < shuffledQuestions.length - 1 ? 'Next' : 'Finish') +
+    ' <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  nextBtn.classList.add('visible');
+}
+
+function nextQuestion() {
+  if (!selectedOnCurrent) return;
+  currentIndex++;
+  document.getElementById('next-btn').classList.remove('visible');
+  if (currentIndex >= shuffledQuestions.length) { showResults(); return; }
+  updateStats();
+  renderQuestion();
+}
+
+function showResults() {
+  document.getElementById('quiz-container').style.display = 'none';
+  document.getElementById('controls').style.display = 'none';
+  document.getElementById('next-btn').classList.remove('visible');
+  var pct = Math.round((score / shuffledQuestions.length) * 100);
+  var deg = (pct / 100 * 360) + 'deg';
+  document.getElementById('result-ring').style.setProperty('--pct', deg);
+  document.getElementById('result-pct').textContent = pct + '%';
+  document.getElementById('stat-correct').textContent = score;
+  document.getElementById('stat-wrong').textContent = shuffledQuestions.length - score;
+  document.getElementById('stat-total').textContent = shuffledQuestions.length;
+  var headline, sub;
+  if (pct >= 90) { headline = 'Outstanding!'; sub = 'Excellent mastery of technical report writing.'; }
+  else if (pct >= 75) { headline = 'Well Done!'; sub = 'Strong understanding with a few areas to review.'; }
+  else if (pct >= 60) { headline = 'Keep Going!'; sub = 'Solid foundation — revisit the weaker sections.'; }
+  else { headline = 'Keep Practicing!'; sub = "Review the material and try again — you've got this."; }
+  document.getElementById('result-headline').textContent = headline;
+  document.getElementById('result-sub').textContent = sub;
+  document.getElementById('results').classList.add('show');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+initQuiz();
+</script>
+</body>
+</html>
